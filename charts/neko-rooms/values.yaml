@@ -7,9 +7,12 @@ nameOverride: ""
 fullnameOverride: ""
 
 image:
+  # The manager runs as a container inside dind, joined to the rooms Docker
+  # network so it can resolve room container IDs for the reverse proxy.
   repository: m1k1o/neko-rooms
   tag: ""
   digest: ""
+  # Applies to the manager image pulled by the dind daemon.
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []

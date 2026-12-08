@@ -57,6 +57,10 @@ spec:
               mountPath: /var/run/docker
             - name: docker-storage
               mountPath: /var/lib/docker
+            {{- if .Values.persistence.data.enabled }}
+            - name: data
+              mountPath: /data
+            {{- end }}
         - name: docker-network
           image: {{ include "neko-rooms.dindImage" . }}
           imagePullPolicy: {{ .Values.dind.image.pullPolicy }}
@@ -82,48 +86,80 @@ spec:
               mountPath: /var/run/docker
       containers:
         - name: neko-rooms
-          image: {{ include "neko-rooms.image" . }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # The manager runs as a container inside dind, on the rooms network:
+          # only members of that network can resolve the 12-char room container
+          # IDs the reverse proxy dials (Docker embedded DNS), while the pod's
+          # CoreDNS knows nothing about them. Publishing its port into the pod
+          # netns keeps the Service and the probes working as before.
+          image: {{ include "neko-rooms.dindImage" . }}
+          imagePullPolicy: {{ .Values.dind.image.pullPolicy }}
           {{- with .Values.securityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          env:
-            - name: DOCKER_HOST
-              value: unix:///var/run/docker/docker.sock
-            - name: NEKO_ROOMS_BIND
-              value: ":{{ .Values.service.port }}"
-            - name: NEKO_ROOMS_INSTANCE_URL
-              value: {{ .Values.config.instanceUrl | quote }}
-            {{- if .Values.config.nat1to1 }}
-            - name: NEKO_ROOMS_NAT1TO1
-              value: {{ .Values.config.nat1to1 | quote }}
-            {{- end }}
-            - name: NEKO_ROOMS_EPR
-              value: {{ .Values.config.epr | quote }}
-            - name: NEKO_ROOMS_MUX
-              value: {{ .Values.config.mux | quote }}
-            - name: NEKO_ROOMS_INSTANCE_NETWORK
-              value: {{ .Values.config.instanceNetwork | quote }}
-            {{- if .Values.config.pathPrefix }}
-            - name: NEKO_ROOMS_PATH_PREFIX
-              value: {{ .Values.config.pathPrefix | quote }}
-            {{- end }}
-            - name: NEKO_ROOMS_TRAEFIK_ENABLED
-              value: "false"
-            - name: NEKO_ROOMS_STORAGE_ENABLED
-              value: {{ .Values.config.storageEnabled | quote }}
-            - name: TZ
-              value: {{ .Values.config.timezone | quote }}
-            {{- if .Values.persistence.data.enabled }}
-            - name: NEKO_ROOMS_STORAGE_INTERNAL
-              value: "/data"
-            - name: NEKO_ROOMS_STORAGE_EXTERNAL
-              value: "/data"
-            {{- end }}
-            {{- with .Values.config.extraEnv }}
-            {{- toYaml . | nindent 12 }}
-            {{- end }}
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              export DOCKER_HOST=unix:///var/run/docker/docker.sock
+
+              until docker info >/dev/null 2>&1; do sleep 1; done
+
+              {{ if eq .Values.image.pullPolicy "Always" }}
+              docker pull {{ include "neko-rooms.image" . }}
+              {{ end }}
+              while true; do
+                # drop an instance left behind by a previous dind run
+                docker rm -f neko-rooms >/dev/null 2>&1 || true
+
+                set -- docker run --rm --name neko-rooms
+                set -- "$@" --network {{ .Values.config.instanceNetwork | quote }}
+                set -- "$@" -p "{{ .Values.service.port }}:{{ .Values.service.port }}"
+                set -- "$@" -v /var/run/docker/docker.sock:/var/run/docker.sock
+              {{ if .Values.persistence.data.enabled }}
+                set -- "$@" -v /data:/data
+              {{ end }}
+              {{ with .Values.resources }}
+              {{ with .limits.memory }}
+                set -- "$@" --memory {{ include "neko-rooms.dockerMemory" . | quote }}
+              {{ end }}
+              {{ with .limits.cpu }}
+              {{ $cpu := toString . }}
+              {{ if hasSuffix "m" $cpu }}
+                set -- "$@" --cpus {{ divf (trimSuffix "m" $cpu) 1000 | quote }}
+              {{ else }}
+                set -- "$@" --cpus {{ $cpu | quote }}
+              {{ end }}
+              {{ end }}
+              {{ end }}
+                set -- "$@" -e DOCKER_HOST=unix:///var/run/docker.sock
+                set -- "$@" -e NEKO_ROOMS_BIND=":{{ .Values.service.port }}"
+                set -- "$@" -e NEKO_ROOMS_INSTANCE_URL={{ .Values.config.instanceUrl | quote }}
+              {{ if .Values.config.nat1to1 }}
+                set -- "$@" -e NEKO_ROOMS_NAT1TO1={{ .Values.config.nat1to1 | quote }}
+              {{ end }}
+                set -- "$@" -e NEKO_ROOMS_EPR={{ .Values.config.epr | quote }}
+                set -- "$@" -e NEKO_ROOMS_MUX={{ .Values.config.mux | quote }}
+                set -- "$@" -e NEKO_ROOMS_INSTANCE_NETWORK={{ .Values.config.instanceNetwork | quote }}
+              {{ if .Values.config.pathPrefix }}
+                set -- "$@" -e NEKO_ROOMS_PATH_PREFIX={{ .Values.config.pathPrefix | quote }}
+              {{ end }}
+                set -- "$@" -e NEKO_ROOMS_TRAEFIK_ENABLED="false"
+                set -- "$@" -e NEKO_ROOMS_STORAGE_ENABLED={{ .Values.config.storageEnabled | quote }}
+                set -- "$@" -e TZ={{ .Values.config.timezone | quote }}
+              {{ if .Values.persistence.data.enabled }}
+                set -- "$@" -e NEKO_ROOMS_STORAGE_INTERNAL="/data"
+                set -- "$@" -e NEKO_ROOMS_STORAGE_EXTERNAL="/data"
+              {{ end }}
+              {{ range .Values.config.extraEnv }}
+                set -- "$@" -e {{ printf "%s=%s" .name .value | quote }}
+              {{ end }}
+                set -- "$@" {{ include "neko-rooms.image" . }}
+
+                "$@" || true
+                sleep 2
+              done
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
@@ -133,7 +169,7 @@ spec:
               path: /
               port: http
             periodSeconds: 3
-            failureThreshold: 40
+            failureThreshold: 100
           readinessProbe:
             httpGet:
               path: /
@@ -146,17 +182,9 @@ spec:
               port: http
             periodSeconds: 30
             timeoutSeconds: 5
-          {{- with .Values.resources }}
-          resources:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
           volumeMounts:
             - name: docker-socket
               mountPath: /var/run/docker
-            {{- if .Values.persistence.data.enabled }}
-            - name: data
-              mountPath: /data
-            {{- end }}
       volumes:
         - name: docker-socket
           emptyDir: {}

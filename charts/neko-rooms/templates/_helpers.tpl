@@ -50,6 +50,25 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- end -}}
 
+{{- /*
+Convert a Kubernetes memory quantity to a suffix Docker accepts: docker
+rejects "Mi"/"Gi" and only understands k/m/g/t (all binary).
+*/ -}}
+{{- define "neko-rooms.dockerMemory" -}}
+{{- $mem := toString . -}}
+{{- if hasSuffix "Ki" $mem -}}
+{{- printf "%sk" (trimSuffix "Ki" $mem) -}}
+{{- else if hasSuffix "Mi" $mem -}}
+{{- printf "%sm" (trimSuffix "Mi" $mem) -}}
+{{- else if hasSuffix "Gi" $mem -}}
+{{- printf "%sg" (trimSuffix "Gi" $mem) -}}
+{{- else if hasSuffix "Ti" $mem -}}
+{{- printf "%st" (trimSuffix "Ti" $mem) -}}
+{{- else -}}
+{{- $mem -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "neko-rooms.dockerClaimName" -}}
 {{- if .Values.persistence.docker.existingClaim -}}
 {{- .Values.persistence.docker.existingClaim -}}
