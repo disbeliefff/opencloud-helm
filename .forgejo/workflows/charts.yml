@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: https://github.com/actions/checkout@v4
 
       - name: Unit test charts
-        uses: d3adb5/helm-unittest-action@v2.5.1
+        uses: https://github.com/d3adb5/helm-unittest-action@v2.5.1
         with:
           helm-version: v3.22.2
           unittest-version: v1.3.0
@@ -30,7 +30,7 @@ jobs:
         run: helm lint --strict charts/*
 
       - name: Setup kubeconform
-        uses: bmuschko/setup-kubeconform@v1.1.0
+        uses: https://github.com/bmuschko/setup-kubeconform@v1.1.0
         with:
           kubeconform-version: "0.8.0"
 
