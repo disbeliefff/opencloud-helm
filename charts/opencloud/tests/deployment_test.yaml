@@ -18,8 +18,11 @@ tests:
           value: opencloud
       - notExists:
           path: spec.template.spec.initContainers
-      - notExists:
+      - contains:
           path: spec.template.spec.containers[0].env
+          content:
+            name: PROXY_HTTP_ADDR
+            value: 0.0.0.0:9200
 
   - it: installs one init container per web extension
     documentSelector:
@@ -90,6 +93,47 @@ tests:
             name: web-extensions
             mountPath: /extensions
 
+  - it: renders chart env defaults
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OC_LOG_LEVEL
+            value: info
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROXY_TLS
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: THUMBNAILS_MAX_INPUT_WIDTH
+            value: "16384"
+
+  - it: lets user env override chart defaults
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      env:
+        OC_LOG_PRETTY: "false"
+        OC_URL: https://cloud.example.com
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OC_LOG_PRETTY
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OC_URL
+            value: https://cloud.example.com
+
   - it: keeps a user-supplied WEB_ASSET_APPS_PATH
     documentSelector:
       path: kind
@@ -102,12 +146,11 @@ tests:
           - name: importer
             image: opencloudeu/web-extensions:importer-2.0.2
     asserts:
-      - lengthEqual:
+      - contains:
           path: spec.template.spec.containers[0].env
-          count: 1
-      - equal:
-          path: spec.template.spec.containers[0].env[0].value
-          value: /custom
+          content:
+            name: WEB_ASSET_APPS_PATH
+            value: /custom
 
   - it: appends user init containers after extension installers
     documentSelector:

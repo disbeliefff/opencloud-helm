@@ -46,7 +46,21 @@ securityContext:
 hostAliases: []
 initContainers: []
 
-env: {}
+# OpenCloud defaults; user values merge over these.
+env:
+  PROXY_HTTP_ADDR: 0.0.0.0:9200
+  PROXY_TLS: "false"
+  OC_INSECURE: "false"
+  PROXY_ENABLE_BASIC_AUTH: "false"
+  IDM_CREATE_DEMO_USERS: "false"
+  OC_LOG_LEVEL: info
+  OC_LOG_COLOR: "false"
+  OC_LOG_PRETTY: "true"
+  FRONTEND_CHECK_FOR_UPDATES: "false"
+  THUMBNAILS_MAX_INPUT_WIDTH: "16384"
+  THUMBNAILS_MAX_INPUT_HEIGHT: "16384"
+  THUMBNAILS_MAX_INPUT_IMAGE_FILE_SIZE: 256MiB
+  THUMBNAILS_MAX_CONCURRENT_REQUESTS: "1"
 envFrom: []
 
 # Arbitrary files mounted read-only under /etc/opencloud/<filename>

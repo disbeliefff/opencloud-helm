@@ -78,10 +78,14 @@ spec:
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- if or .Values.env .Values.webExtensions.items }}
+          {{- $env := deepCopy .Values.env }}
+          {{- if and .Values.webExtensions.items (not (hasKey $env "WEB_ASSET_APPS_PATH")) }}
+          {{- $_ := set $env "WEB_ASSET_APPS_PATH" .Values.webExtensions.path }}
+          {{- end }}
+          {{- with $env }}
           env:
-            {{- range $key := keys .Values.env | sortAlpha }}
-            {{- $val := index $.Values.env $key }}
+            {{- range $key := keys . | sortAlpha }}
+            {{- $val := index $env $key }}
             {{- if kindIs "map" $val }}
             - name: {{ $key }}
               {{- toYaml $val | nindent 14 }}
@@ -89,10 +93,6 @@ spec:
             - name: {{ $key }}
               value: {{ $val | quote }}
             {{- end }}
-            {{- end }}
-            {{- if and .Values.webExtensions.items (not (hasKey .Values.env "WEB_ASSET_APPS_PATH")) }}
-            - name: WEB_ASSET_APPS_PATH
-              value: {{ .Values.webExtensions.path | quote }}
             {{- end }}
           {{- end }}
           {{- with .Values.envFrom }}
