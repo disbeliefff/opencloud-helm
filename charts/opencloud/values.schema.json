@@ -180,6 +180,17 @@
             "maxInputImageFileSize": { "type": "string" },
             "maxConcurrentRequests": { "type": "integer", "minimum": 1 }
           }
+        },
+        "init": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "insecure": { "type": "boolean" },
+            "hookDeletePolicy": { "type": "string", "minLength": 1 },
+            "backoffLimit": { "type": "integer", "minimum": 0 },
+            "resources": { "type": "object" }
+          }
         }
       }
     },

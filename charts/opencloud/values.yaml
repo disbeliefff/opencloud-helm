@@ -89,6 +89,12 @@ config:
     maxInputHeight: 16384
     maxInputImageFileSize: 256MiB
     maxConcurrentRequests: 1
+  init:
+    enabled: false
+    insecure: false
+    hookDeletePolicy: before-hook-creation,hook-succeeded
+    backoffLimit: 2
+    resources: {}
 
 # posix: blobs and metadata on the data PVC.
 # decomposeds3: metadata on the PVC, blobs in S3.

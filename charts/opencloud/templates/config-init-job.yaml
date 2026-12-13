@@ -1,0 +1,80 @@
+{{- if .Values.config.init.enabled }}
+{{- if not .Values.persistence.enabled }}
+{{- fail "config.init.enabled requires persistence.enabled" }}
+{{- end }}
+{{- $hook := ternary "pre-install,pre-upgrade" "post-install,post-upgrade" (ne .Values.persistence.existingClaim "") }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "opencloud.fullname" . }}-init
+  labels:
+    {{- include "opencloud.labels" . | nindent 4 }}
+    app.kubernetes.io/component: init
+  annotations:
+    helm.sh/hook: {{ $hook | quote }}
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: {{ .Values.config.init.hookDeletePolicy | quote }}
+spec:
+  backoffLimit: {{ .Values.config.init.backoffLimit }}
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        {{- include "opencloud.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: init
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: init
+          image: {{ include "opencloud.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          workingDir: /etc/opencloud
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              if [ -s /etc/opencloud/opencloud.yaml ]; then
+                echo "opencloud.yaml is already initialized; skipping"
+                exit 0
+              fi
+              opencloud init --insecure {{ ternary "yes" "no" .Values.config.init.insecure }}
+              test -s /etc/opencloud/opencloud.yaml
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.config.init.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/opencloud
+              subPath: config
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: {{ include "opencloud.claimName" . }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

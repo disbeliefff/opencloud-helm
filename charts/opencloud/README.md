@@ -4,7 +4,7 @@ Single-node [OpenCloud](https://opencloud.eu/) deployment for Kubernetes, packag
 The chart runs the OpenCloud full-stack server in one pod, with optional Companion and imagor
 side services and a persistent PVC for configuration, metadata and blobs.
 
-- Chart version: `0.8.0`
+- Chart version: `0.8.1`
 - OpenCloud app version: `9.1.2`
 - Kubernetes: `>= 1.29`
 
@@ -13,6 +13,7 @@ side services and a persistent PVC for configuration, metadata and blobs.
 - [What gets deployed](#what-gets-deployed)
 - [Quick start](#quick-start)
 - [Persistence and configuration](#persistence-and-configuration)
+- [Configuration bootstrap](#configuration-bootstrap)
 - [Values](#values)
 - [Core configuration](#core-configuration)
 - [Storage](#storage)
@@ -58,6 +59,7 @@ init container that refuses to start when the file is missing.
 helm install opencloud ./charts/opencloud \
   --namespace opencloud --create-namespace \
   --set config.url=https://cloud.example.com \
+  --set config.init.enabled=true \
   --set ingress.enabled=true \
   --set ingress.className=traefik \
   --set 'ingress.hosts[0].host=cloud.example.com' \
@@ -66,9 +68,10 @@ helm install opencloud ./charts/opencloud \
   --set 'ingress.tls[0].hosts[0]=cloud.example.com'
 ```
 
-Before the first server start, initialize `/etc/opencloud/opencloud.yaml` on the config PVC with
-`opencloud init --insecure no`. Run it in a one-off Pod or Job with the PVC mounted at
-`/etc/opencloud`; the chart does not create the file itself.
+With `config.init.enabled=true` the chart runs a Helm hook Job that creates
+`/etc/opencloud/opencloud.yaml` only when it is missing or empty. The hook never overwrites an
+existing config. Without the hook, initialize the file manually with `opencloud init --insecure no`
+in a Pod or Job that mounts the config PVC at `/etc/opencloud`.
 
 For a production installation, pin the image by digest:
 
@@ -98,6 +101,34 @@ so `replicaCount` should stay at 1 unless the storage and session topology are r
 
 The PVC is annotated with `helm.sh/resource-policy: keep`, so `helm uninstall` does not delete data.
 Remove the claim manually after a backup if that is intended.
+
+## Configuration bootstrap
+
+```yaml
+config:
+  init:
+    enabled: true
+    insecure: false
+    hookDeletePolicy: before-hook-creation,hook-succeeded
+    backoffLimit: 2
+    resources: {}
+```
+
+When enabled, the chart renders a `Job` with Helm hook annotations. It mounts the config PVC at
+`/etc/opencloud`, checks whether `opencloud.yaml` already exists and is non-empty, and runs
+`opencloud init --insecure no` only when it is missing. The hook never runs the 9.x migration and
+never overwrites an initialized config.
+
+Hook timing depends on the PVC:
+
+- `persistence.existingClaim` — `pre-install,pre-upgrade`, so the config exists before OpenCloud
+  starts;
+- chart-managed PVC — `post-install,post-upgrade`, because a pre-install hook cannot mount a PVC
+  created by the same release. The OpenCloud pod may start before the config exists and restart
+  until the hook finishes.
+
+The hook Job uses the chart image, the configured pod and container security contexts, and the
+same claim as the OpenCloud pod. Successful Jobs are deleted according to `hookDeletePolicy`.
 
 `configFiles` writes arbitrary files under `/etc/opencloud`:
 
@@ -174,6 +205,11 @@ All values under `config` are rendered as first-class OpenCloud environment vari
 | `config.frontend.checkForUpdates` | `false` | Frontend update checks |
 | `config.idp.*` | empty/off | IDP settings, see below |
 | `config.thumbnails.*` | see below | Thumbnail limits |
+| `config.init.enabled` | `false` | Run a Helm hook Job to create `opencloud.yaml` when missing |
+| `config.init.insecure` | `false` | Pass `--insecure yes` or `--insecure no` to `opencloud init` |
+| `config.init.hookDeletePolicy` | `before-hook-creation,hook-succeeded` | Hook Job deletion policy |
+| `config.init.backoffLimit` | `2` | Hook Job retry limit |
+| `config.init.resources` | `{}` | Hook Job resources |
 
 IDP settings map to `IDP_*` variables:
 
@@ -452,7 +488,8 @@ helm template opencloud charts/opencloud \
 
 ## Limitations
 
-- The chart does not initialize `opencloud.yaml` or create the first admin user.
+- Configuration initialization is opt-in via `config.init.enabled`; the chart does not create the
+  first admin user.
 - No built-in backup job; back up the PVC and external S3 bucket separately.
 - Companion and imagor are optional internal Services; do not expose imagor directly.
 - The dashboard requires Grafana's dashboard sidecar or a compatible importer.

@@ -1,0 +1,88 @@
+suite: OpenCloud config init hook
+templates:
+  - config-init-job.yaml
+release:
+  name: opencloud
+  namespace: opencloud
+tests:
+  - it: is absent while disabled
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders a post-install hook for a chart-managed PVC
+    set:
+      config:
+        init:
+          enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: kind
+          value: Job
+      - equal:
+          path: metadata.name
+          value: opencloud-init
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,post-upgrade
+      - equal:
+          path: metadata.annotations["helm.sh/hook-delete-policy"]
+          value: before-hook-creation,hook-succeeded
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: opencloudeu/opencloud:9.1.2
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: opencloud init --insecure no
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: opencloud.yaml is already initialized
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /etc/opencloud
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: opencloud-data
+
+  - it: runs before install when using an existing claim
+    set:
+      config:
+        init:
+          enabled: true
+      persistence:
+        existingClaim: opencloud-config
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: pre-install,pre-upgrade
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: opencloud-config
+
+  - it: passes insecure mode to opencloud init
+    set:
+      config:
+        init:
+          enabled: true
+          insecure: true
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: opencloud init --insecure yes
+
+  - it: allows the hook deletion policy and retries to be configured
+    set:
+      config:
+        init:
+          enabled: true
+          hookDeletePolicy: before-hook-creation
+          backoffLimit: 5
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook-delete-policy"]
+          value: before-hook-creation
+      - equal:
+          path: spec.backoffLimit
+          value: 5

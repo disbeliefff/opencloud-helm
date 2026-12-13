@@ -1,17 +1,20 @@
 # OpenCloud Helm chart
 
+[![charts](https://github.com/disbeliefff/opencloud-helm/actions/workflows/charts.yml/badge.svg)](https://github.com/disbeliefff/opencloud-helm/actions/workflows/charts.yml)
+
 Helm chart for a single-node [OpenCloud](https://opencloud.eu/) deployment on Kubernetes.
 
 | | |
 | --- | --- |
 | Chart | `charts/opencloud` |
-| Chart version | `0.8.0` |
+| Chart version | `0.8.1` |
 | OpenCloud version | `9.1.2` |
 | Kubernetes | `>= 1.29` |
 
 ## What it deploys
 
 - one OpenCloud `Deployment` running the full-stack server;
+- an optional Helm hook Job that initializes `opencloud.yaml`;
 - a `PersistentVolumeClaim` mounted as configuration and data;
 - a `Service` and optional `Ingress`;
 - optional Companion for Importer;
@@ -27,7 +30,8 @@ The chart deploys one replica with a `Recreate` strategy and a `ReadWriteOnce` P
 - Kubernetes 1.29 or newer;
 - a storage class that can provision a `ReadWriteOnce` volume;
 - an ingress controller, or your own routing resource (Gateway API is not supported yet);
-- an initialized OpenCloud configuration file and whatever identity provider you use.
+- an initialized OpenCloud configuration file, or `config.init.enabled=true` to create it;
+- whatever identity provider you use.
 
 ## Install
 
@@ -40,9 +44,10 @@ helm install opencloud ./charts/opencloud \
   --set config.url=https://cloud.example.com
 ```
 
-The chart does not generate `/etc/opencloud/opencloud.yaml`. Initialize it once with
+The chart does not initialize `/etc/opencloud/opencloud.yaml` by default. Add
+`--set config.init.enabled=true` to let a Helm hook Job create it when it is missing, or run
 `opencloud init --insecure no` in a Pod or Job that mounts the config PVC at `/etc/opencloud`
-before starting the server.
+before starting the server. The hook never overwrites an existing config.
 
 For production, pin the image and keep the config on a backed-up PVC:
 
@@ -98,7 +103,6 @@ an optional `/companion` path to Companion.
 ## Roadmap
 
 - Gateway API routing: [#1](https://github.com/disbeliefff/opencloud-helm/issues/1)
-- Optional Helm-hook initialization of `opencloud.yaml`: [#2](https://github.com/disbeliefff/opencloud-helm/issues/2)
 
 ## Validation
 
