@@ -64,11 +64,46 @@ config:
     pretty: true
   frontend:
     checkForUpdates: false
+  idp:
+    identityManager: ""
+    uriBasePath: ""
+    signInURI: ""
+    signedOutURI: ""
+    endpointURI: ""
+    allowClientGuests: false
+    allowDynamicClientRegistration: false
+    encryptionSecretFile: ""
+    loginBackgroundUrl: ""
+    defaultSignInPageText: ""
+    defaultLogoTargetURI: ""
+    signingKid: ""
+    signingMethod: ""
+    signingPrivateKeyFiles: []
+    validationKeysPath: ""
+    accessTokenExpiration: 0
+    idTokenExpiration: 0
+    refreshTokenExpiration: 0
+    dynamicClientSecretDuration: 0
   thumbnails:
     maxInputWidth: 16384
     maxInputHeight: 16384
     maxInputImageFileSize: 256MiB
     maxConcurrentRequests: 1
+
+# posix: blobs and metadata on the data PVC.
+# decomposeds3: metadata on the PVC, blobs in S3.
+storage:
+  driver: posix
+  s3:
+    endpoint: ""
+    region: ""
+    bucket: ""
+    accessKeySecret:
+      name: ""
+      key: access-key
+    secretKeySecret:
+      name: ""
+      key: secret-key
 
 # Any OpenCloud env var can go here; config is the typed convenience layer.
 env: {}
@@ -91,8 +126,6 @@ webExtensions:
   #     supportedClouds:
   #       - WebdavPublicLink
 
-# Uppy Companion is not an OpenCloud extension: it is the server-side import
-# backend required by web-app-importer (OAuth, remote download, upload).
 companion:
   enabled: false
   image:

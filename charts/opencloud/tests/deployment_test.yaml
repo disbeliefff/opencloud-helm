@@ -143,6 +143,101 @@ tests:
             name: PROXY_TRUSTED_PROXIES
             value: 10.0.0.0/8,192.168.0.0/16
 
+  - it: renders IDP settings
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      config:
+        idp:
+          identityManager: ldap
+          allowClientGuests: true
+          signingPrivateKeyFiles:
+            - /keys/one.pem
+            - /keys/two.pem
+          accessTokenExpiration: 3600
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IDP_IDENTITY_MANAGER
+            value: ldap
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IDP_ALLOW_CLIENT_GUESTS
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IDP_SIGNING_PRIVATE_KEY_FILES
+            value: /keys/one.pem,/keys/two.pem
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IDP_ACCESS_TOKEN_EXPIRATION
+            value: "3600"
+
+  - it: renders S3 storage settings
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      storage:
+        driver: decomposeds3
+        s3:
+          endpoint: https://s3.example.com
+          region: eu-central-1
+          bucket: opencloud
+          accessKeySecret:
+            name: opencloud-s3
+            key: access-key
+          secretKeySecret:
+            name: opencloud-s3
+            key: secret-key
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STORAGE_USERS_DRIVER
+            value: decomposeds3
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STORAGE_USERS_DECOMPOSEDS3_ENDPOINT
+            value: https://s3.example.com
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STORAGE_USERS_DECOMPOSEDS3_BUCKET
+            value: opencloud
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STORAGE_USERS_DECOMPOSEDS3_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: opencloud-s3
+                key: access-key
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STORAGE_USERS_DECOMPOSEDS3_SECRET_KEY
+            valueFrom:
+              secretKeyRef:
+                name: opencloud-s3
+                key: secret-key
+
+  - it: leaves S3 settings out for posix
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STORAGE_USERS_DRIVER
+
   - it: appends raw env settings
     documentSelector:
       path: kind

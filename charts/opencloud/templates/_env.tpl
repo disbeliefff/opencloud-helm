@@ -29,6 +29,82 @@
   value: {{ .Values.config.logging.pretty | toString | quote }}
 - name: FRONTEND_CHECK_FOR_UPDATES
   value: {{ .Values.config.frontend.checkForUpdates | toString | quote }}
+{{- with .Values.config.idp.identityManager }}
+- name: IDP_IDENTITY_MANAGER
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.config.idp.uriBasePath }}
+- name: IDP_URI_BASE_PATH
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.config.idp.signInURI }}
+- name: IDP_SIGN_IN_URI
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.config.idp.signedOutURI }}
+- name: IDP_SIGN_OUT_URI
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.config.idp.endpointURI }}
+- name: IDP_ENDPOINT_URI
+  value: {{ . | quote }}
+{{- end }}
+{{- if .Values.config.idp.allowClientGuests }}
+- name: IDP_ALLOW_CLIENT_GUESTS
+  value: "true"
+{{- end }}
+{{- if .Values.config.idp.allowDynamicClientRegistration }}
+- name: IDP_ALLOW_DYNAMIC_CLIENT_REGISTRATION
+  value: "true"
+{{- end }}
+{{- with .Values.config.idp.encryptionSecretFile }}
+- name: IDP_ENCRYPTION_SECRET_FILE
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.config.idp.loginBackgroundUrl }}
+- name: IDP_LOGIN_BACKGROUND_URL
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.config.idp.defaultSignInPageText }}
+- name: IDP_DEFAULT_SIGNIN_PAGE_TEXT
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.config.idp.defaultLogoTargetURI }}
+- name: IDP_DEFAULT_LOGO_TARGET_URI
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.config.idp.signingKid }}
+- name: IDP_SIGNING_KID
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.config.idp.signingMethod }}
+- name: IDP_SIGNING_METHOD
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.config.idp.signingPrivateKeyFiles }}
+- name: IDP_SIGNING_PRIVATE_KEY_FILES
+  value: {{ join "," . | quote }}
+{{- end }}
+{{- with .Values.config.idp.validationKeysPath }}
+- name: IDP_VALIDATION_KEYS_PATH
+  value: {{ . | quote }}
+{{- end }}
+{{- if gt (int .Values.config.idp.accessTokenExpiration) 0 }}
+- name: IDP_ACCESS_TOKEN_EXPIRATION
+  value: {{ .Values.config.idp.accessTokenExpiration | toString | quote }}
+{{- end }}
+{{- if gt (int .Values.config.idp.idTokenExpiration) 0 }}
+- name: IDP_ID_TOKEN_EXPIRATION
+  value: {{ .Values.config.idp.idTokenExpiration | toString | quote }}
+{{- end }}
+{{- if gt (int .Values.config.idp.refreshTokenExpiration) 0 }}
+- name: IDP_REFRESH_TOKEN_EXPIRATION
+  value: {{ .Values.config.idp.refreshTokenExpiration | toString | quote }}
+{{- end }}
+{{- if gt (int .Values.config.idp.dynamicClientSecretDuration) 0 }}
+- name: IDP_DYNAMIC_CLIENT_SECRET_DURATION
+  value: {{ .Values.config.idp.dynamicClientSecretDuration | toString | quote }}
+{{- end }}
 - name: THUMBNAILS_MAX_INPUT_WIDTH
   value: {{ .Values.config.thumbnails.maxInputWidth | toString | quote }}
 - name: THUMBNAILS_MAX_INPUT_HEIGHT
@@ -37,6 +113,36 @@
   value: {{ .Values.config.thumbnails.maxInputImageFileSize | quote }}
 - name: THUMBNAILS_MAX_CONCURRENT_REQUESTS
   value: {{ .Values.config.thumbnails.maxConcurrentRequests | toString | quote }}
+{{- if eq .Values.storage.driver "decomposeds3" }}
+- name: STORAGE_USERS_DRIVER
+  value: decomposeds3
+{{- with .Values.storage.s3.endpoint }}
+- name: STORAGE_USERS_DECOMPOSEDS3_ENDPOINT
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.storage.s3.region }}
+- name: STORAGE_USERS_DECOMPOSEDS3_REGION
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.storage.s3.bucket }}
+- name: STORAGE_USERS_DECOMPOSEDS3_BUCKET
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.storage.s3.accessKeySecret.name }}
+- name: STORAGE_USERS_DECOMPOSEDS3_ACCESS_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ . | quote }}
+      key: {{ $.Values.storage.s3.accessKeySecret.key | quote }}
+{{- end }}
+{{- with .Values.storage.s3.secretKeySecret.name }}
+- name: STORAGE_USERS_DECOMPOSEDS3_SECRET_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ . | quote }}
+      key: {{ $.Values.storage.s3.secretKeySecret.key | quote }}
+{{- end }}
+{{- end }}
 {{- if .Values.webExtensions.items }}
 - name: WEB_ASSET_APPS_PATH
   value: {{ .Values.webExtensions.path | quote }}
