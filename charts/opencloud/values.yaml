@@ -52,6 +52,42 @@ envFrom: []
 # Arbitrary files mounted read-only under /etc/opencloud/<filename>
 configFiles: {}
 
+# Static OpenCloud web extensions (apps) served from a directory in the
+# container. Each item is an image containing /web/apps/<name>.
+webExtensions:
+  path: /apps
+  imagePullPolicy: IfNotPresent
+  items: []
+  # - name: importer
+  #   image: opencloudeu/web-extensions:importer-2.0.2
+  #   sourcePath: /web/apps/importer
+  #   config:
+  #     companionUrl: https://cloud.example.com/companion
+  #     supportedClouds:
+  #       - WebdavPublicLink
+
+# Uppy Companion is not an OpenCloud extension: it is the server-side import
+# backend required by web-app-importer (OAuth, remote download, upload).
+companion:
+  enabled: false
+  image:
+    repository: transloadit/companion
+    tag: "7.2.4"
+    pullPolicy: IfNotPresent
+  # Public URL, including path, where users reach Companion.
+  # Scheme, host and path also configure Companion itself.
+  url: ""
+  # Regex allowlist for upload destinations, e.g. '^https://cloud\.example\.com/'
+  uploadUrlRegex: ""
+  # Extra env, e.g. provider OAuth keys:
+  # - name: COMPANION_ONEDRIVE_KEY
+  #   valueFrom:
+  #     secretKeyRef:
+  #       name: companion-oauth
+  #       key: onedrive-key
+  extraEnv: []
+  resources: {}
+
 persistence:
   enabled: true
   existingClaim: ""
@@ -64,6 +100,8 @@ persistence:
 service:
   type: ClusterIP
   port: 9200
+  # Additional ServicePort objects; the main http port is always created.
+  ports: []
   annotations: {}
 
 ingress:
@@ -71,6 +109,10 @@ ingress:
   className: ""
   annotations: {}
   hosts: []
+  # Each path may route to another service in this chart:
+  # - path: /companion
+  #   pathType: Prefix
+  #   backend: companion
   tls: []
 
 resources: {}

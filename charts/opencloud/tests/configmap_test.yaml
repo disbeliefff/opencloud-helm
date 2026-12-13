@@ -1,0 +1,56 @@
+suite: OpenCloud config map
+templates:
+  - configmap.yaml
+release:
+  name: opencloud
+  namespace: opencloud
+tests:
+  - it: renders no config map without configFiles or extensions
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders apps.yaml from extension configs
+    set:
+      webExtensions:
+        items:
+          - name: importer
+            image: opencloudeu/web-extensions:importer-2.0.2
+            config:
+              companionUrl: https://cloud.example.com/companion
+              supportedClouds:
+                - WebdavPublicLink
+          - name: json-viewer
+            image: opencloudeu/web-extensions:json-viewer-3.0.0
+            config:
+              indent: 2
+    asserts:
+      - hasDocuments:
+          count: 1
+      - matchRegex:
+          path: data["apps.yaml"]
+          pattern: "importer:\n  config:\n    companionUrl: https://cloud.example.com/companion"
+      - matchRegex:
+          path: data["apps.yaml"]
+          pattern: "json-viewer:\n  config:\n    indent: 2"
+
+  - it: leaves a user-supplied apps.yaml alone
+    set:
+      configFiles:
+        apps.yaml: |
+          importer:
+            config:
+              companionUrl: https://override.example.com
+      webExtensions:
+        items:
+          - name: importer
+            image: opencloudeu/web-extensions:importer-2.0.2
+            config:
+              companionUrl: https://generated.example.com
+    asserts:
+      - equal:
+          path: data["apps.yaml"]
+          value: |
+            importer:
+              config:
+                companionUrl: https://override.example.com

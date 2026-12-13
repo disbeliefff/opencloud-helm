@@ -1,4 +1,4 @@
-{{- if .Values.configFiles }}
+{{- if or .Values.configFiles .Values.webExtensions.items }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -9,5 +9,15 @@ data:
   {{- range $name, $content := .Values.configFiles }}
   {{ $name }}: |
     {{- $content | nindent 4 }}
+  {{- end }}
+  {{- if and .Values.webExtensions.items (not (hasKey .Values.configFiles "apps.yaml")) }}
+  {{- $apps := dict }}
+  {{- range $ext := .Values.webExtensions.items }}
+  {{- with $ext.config }}
+  {{- $_ := set $apps $ext.name (dict "config" .) }}
+  {{- end }}
+  {{- end }}
+  apps.yaml: |
+    {{- toYaml $apps | nindent 4 }}
   {{- end }}
 {{- end }}

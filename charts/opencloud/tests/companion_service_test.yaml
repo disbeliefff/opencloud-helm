@@ -1,0 +1,30 @@
+suite: OpenCloud companion service
+templates:
+  - companion-service.yaml
+release:
+  name: opencloud
+  namespace: opencloud
+tests:
+  - it: is absent while disabled
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: exposes the companion http port
+    set:
+      companion:
+        enabled: true
+        url: https://cloud.example.com/companion
+        uploadUrlRegex: '^https://cloud\.example\.com/'
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: opencloud-companion
+      - equal:
+          path: spec.ports[0].name
+          value: http
+      - equal:
+          path: spec.ports[0].port
+          value: 3020

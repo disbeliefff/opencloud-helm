@@ -1,0 +1,17 @@
+{{- if .Values.companion.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "opencloud.companion.name" . }}
+  labels:
+    {{- include "opencloud.labels" . | nindent 4 }}
+    app.kubernetes.io/component: companion
+spec:
+  selector:
+    {{- include "opencloud.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: companion
+  ports:
+    - name: http
+      port: 3020
+      targetPort: http
+{{- end }}

@@ -1,0 +1,25 @@
+webExtensions:
+  items:
+    - name: importer
+      image: opencloudeu/web-extensions:importer-2.0.2
+      sourcePath: /web/apps/importer
+      config:
+        companionUrl: https://cloud.example.com/companion
+        supportedClouds:
+          - WebdavPublicLink
+companion:
+  enabled: true
+  url: https://cloud.example.com/companion
+  uploadUrlRegex: '^https://cloud\.example\.com/'
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: cloud.example.com
+      paths:
+        - path: /
+        - path: /companion
+          backend: companion
+  tls:
+    - hosts:
+        - cloud.example.com

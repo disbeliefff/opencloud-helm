@@ -1,0 +1,26 @@
+webExtensions:
+  path: /extensions
+  items:
+    - name: importer
+      image: opencloudeu/web-extensions:importer-2.0.2
+      config:
+        companionUrl: https://cloud.example.com/companion
+    - name: json-viewer
+      image: opencloudeu/web-extensions:json-viewer-3.0.0
+      config:
+        indent: 2
+service:
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: 9100
+      protocol: TCP
+ingress:
+  enabled: true
+  hosts:
+    - host: a.example.com
+      paths:
+        - path: /
+    - host: b.example.com
+      paths:
+        - path: /files

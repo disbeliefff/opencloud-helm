@@ -1,0 +1,4 @@
+companion:
+  enabled: true
+  url: not-a-url
+  uploadUrlRegex: '^https://cloud\.example\.com/'

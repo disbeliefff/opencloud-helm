@@ -1,0 +1,56 @@
+name: charts
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - charts/**
+      - .forgejo/workflows/**
+  pull_request:
+    paths:
+      - charts/**
+      - .forgejo/workflows/**
+
+jobs:
+  charts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: https://github.com/actions/checkout@v4
+
+      - name: Unit test charts
+        uses: https://github.com/d3adb5/helm-unittest-action@v2.5.1
+        with:
+          helm-version: v3.22.2
+          unittest-version: v1.3.0
+          charts: charts/opencloud
+
+      - name: Lint charts
+        run: helm lint --strict charts/*
+
+      - name: Setup kubeconform
+        uses: https://github.com/bmuschko/setup-kubeconform@v1.1.0
+        with:
+          kubeconform-version: "0.8.0"
+
+      - name: Render, schema and kubeconform checks
+        run: |
+          set -euo pipefail
+
+          for chart in charts/*; do
+            helm template "$(basename "$chart")" "$chart" \
+              | kubeconform -strict -ignore-missing-schemas
+          done
+
+          for values in charts/opencloud/tests/fixtures/valid-*.yaml; do
+            helm template opencloud charts/opencloud -f "$values" \
+              | kubeconform -strict -ignore-missing-schemas
+          done
+
+          for values in charts/opencloud/tests/fixtures/invalid-*.yaml; do
+            if helm template opencloud charts/opencloud -f "$values" >/dev/null 2>&1; then
+              echo "expected $values to be rejected by values.schema.json" >&2
+              exit 1
+            fi
+          done
