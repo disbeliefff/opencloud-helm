@@ -70,6 +70,7 @@ config:
     maxInputImageFileSize: 256MiB
     maxConcurrentRequests: 1
 
+# Any OpenCloud env var can go here; config is the typed convenience layer.
 env: {}
 envFrom: []
 
