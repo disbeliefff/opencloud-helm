@@ -1,0 +1,85 @@
+{{- if .Values.imagor.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "opencloud.imagor.name" . }}
+  labels:
+    {{- include "opencloud.labels" . | nindent 4 }}
+    app.kubernetes.io/component: imagor
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "opencloud.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: imagor
+  template:
+    metadata:
+      labels:
+        {{- include "opencloud.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: imagor
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: imagor
+          image: "{{ .Values.imagor.image.repository }}:{{ .Values.imagor.image.tag }}"
+          imagePullPolicy: {{ .Values.imagor.image.pullPolicy }}
+          env:
+            - name: IMAGOR_UNSAFE
+              value: "true"
+            - name: UPLOAD_LOADER_ENABLE
+              value: "true"
+            - name: UPLOAD_LOADER_MAX_ALLOWED_SIZE
+              value: {{ printf "%d" (int64 .Values.imagor.maxSourceSize) | quote }}
+            - name: HTTP_LOADER_DISABLE
+              value: "true"
+            - name: VIPS_MAX_WIDTH
+              value: "7680"
+            - name: VIPS_MAX_HEIGHT
+              value: "7680"
+            - name: VIPS_MAX_ANIMATION_FRAMES
+              value: "100"
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          {{- with .Values.imagor.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi
+{{- end }}

@@ -114,6 +114,25 @@ tests:
             name: THUMBNAILS_MAX_INPUT_WIDTH
             value: "16384"
 
+  - it: configures imagor as the thumbnail generator
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      imagor:
+        enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEBDAV_THUMBNAILS_GENERATOR_URL
+            value: http://opencloud-imagor:8000
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OC_THUMBNAILS_ADDITIONAL_SOURCE_TYPES
+            value: image/heic,image/heif,image/avif,image/heic-sequence,image/heif-sequence
+
   - it: renders configured url and proxies
     documentSelector:
       path: kind

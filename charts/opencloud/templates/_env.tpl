@@ -151,6 +151,12 @@
 - name: WEB_ASSET_APPS_PATH
   value: {{ .Values.webExtensions.path | quote }}
 {{- end }}
+{{- if .Values.imagor.enabled }}
+- name: WEBDAV_THUMBNAILS_GENERATOR_URL
+  value: {{ printf "http://%s:8000" (include "opencloud.imagor.name" .) | quote }}
+- name: OC_THUMBNAILS_ADDITIONAL_SOURCE_TYPES
+  value: {{ .Values.imagor.additionalSourceTypes | quote }}
+{{- end }}
 {{- range $key, $value := .Values.env }}
 - name: {{ $key }}
   {{- if kindIs "map" $value }}

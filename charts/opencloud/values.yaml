@@ -139,6 +139,19 @@ webExtensions:
   #     supportedClouds:
   #       - WebdavPublicLink
 
+# Optional imagor thumbnail generator. Required for HEIC, HEIF and AVIF previews.
+imagor:
+  enabled: false
+  image:
+    repository: shumc/imagor
+    tag: "1.10.7"
+    pullPolicy: IfNotPresent
+  # Maximum source image size in bytes; matches the compose module default.
+  maxSourceSize: 50000000
+  # Additional MIME types; replaces the built-in thumbnailer list when enabled.
+  additionalSourceTypes: "image/heic,image/heif,image/avif,image/heic-sequence,image/heif-sequence"
+  resources: {}
+
 companion:
   enabled: false
   image:

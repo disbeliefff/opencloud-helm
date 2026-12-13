@@ -5,7 +5,7 @@ Personal Helm charts for homelab.
 
 | Chart | Version | App Version | Purpose |
 | --- | --- | --- | --- |
-| `charts/opencloud` | `0.7.0` | `9.1.2` | Single-node OpenCloud (`Deployment`, PVC, posix/S3 storage, IDP config, `configFiles`, web extensions, optional Companion, multi-backend `Ingress`) |
+| `charts/opencloud` | `0.8.0` | `9.1.2` | Single-node OpenCloud (`Deployment`, PVC, posix/S3 storage, IDP config, `configFiles`, web extensions, optional Companion, optional imagor for HEIC/HEIF/AVIF previews, multi-backend `Ingress`) |
 | `charts/buildkit` | `0.1.0` | `v0.35.1-rootless` | Rootless BuildKit daemon with optional `cert-manager` mTLS certificates and persistent cache |
 | `charts/forgejo-runner` | `0.1.0` | `12.13.3` | Forgejo Actions runner using a native Kubernetes `docker:dind` sidecar and `token_url` secret mounts |
 

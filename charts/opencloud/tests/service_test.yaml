@@ -54,3 +54,30 @@ tests:
             port: 9100
             targetPort: 9100
             protocol: TCP
+
+  - it: exposes imagor alongside opencloud when enabled
+    set:
+      imagor:
+        enabled: true
+    documentSelector:
+      path: metadata.name
+      value: opencloud-imagor
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: opencloud-imagor
+      - equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: imagor
+      - equal:
+          path: spec.ports[0].name
+          value: http
+      - equal:
+          path: spec.ports[0].port
+          value: 8000
+      - equal:
+          path: spec.ports[0].targetPort
+          value: http
+
