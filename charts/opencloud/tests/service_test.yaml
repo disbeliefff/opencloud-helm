@@ -22,6 +22,19 @@ tests:
           path: spec.ports[0].targetPort
           value: http
 
+  - it: exposes the metrics port when enabled
+    set:
+      metrics:
+        enabled: true
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            name: metrics
+            port: 9205
+            targetPort: metrics
+            protocol: TCP
+
   - it: appends additional service ports
     set:
       service:

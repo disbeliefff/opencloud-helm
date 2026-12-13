@@ -105,6 +105,14 @@ storage:
       name: ""
       key: secret-key
 
+metrics:
+  enabled: false
+  port: 9205
+  vmServiceScrape:
+    enabled: false
+    interval: 30s
+    labels: {}
+
 # Any OpenCloud env var can go here; config is the typed convenience layer.
 env: {}
 envFrom: []

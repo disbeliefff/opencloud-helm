@@ -228,6 +228,26 @@ tests:
                 name: opencloud-s3
                 key: secret-key
 
+  - it: exposes metrics when enabled
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      metrics:
+        enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROXY_DEBUG_ADDR
+            value: 0.0.0.0:9205
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: metrics
+            containerPort: 9205
+            protocol: TCP
+
   - it: leaves S3 settings out for posix
     documentSelector:
       path: kind
