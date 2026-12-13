@@ -1,19 +1,120 @@
 # OpenCloud Helm chart
 
-Single-node [OpenCloud](https://opencloud.eu/) deployment for Kubernetes.
+Helm chart for a single-node [OpenCloud](https://opencloud.eu/) deployment on Kubernetes.
 
-- Chart documentation: [`charts/opencloud/README.md`](charts/opencloud/README.md)
-- Chart version: `0.8.0`
-- OpenCloud version: `9.1.2`
+| | |
+| --- | --- |
+| Chart | `charts/opencloud` |
+| Chart version | `0.8.0` |
+| OpenCloud version | `9.1.2` |
+| Kubernetes | `>= 1.29` |
+
+## What it deploys
+
+- one OpenCloud `Deployment` running the full-stack server;
+- a `PersistentVolumeClaim` mounted as configuration and data;
+- a `Service` and optional `Ingress`;
+- optional Companion for Importer;
+- optional imagor for HEIC/HEIF/AVIF thumbnails;
+- optional metrics scrape and Grafana dashboard;
+- static web extensions copied into the OpenCloud container.
+
+This is deliberately a single-node chart: one replica, `Recreate` strategy and a
+`ReadWriteOnce` PVC. It is not an HA deployment.
+
+## Requirements
+
+- Helm 3;
+- Kubernetes 1.29 or newer;
+- a storage class that can provision a `ReadWriteOnce` volume;
+- an ingress controller, or your own routing resource (Gateway API is not supported yet);
+- an initialized OpenCloud configuration file and whatever identity provider you use.
 
 ## Install
 
 ```sh
 git clone https://github.com/disbeliefff/opencloud-helm.git
+cd opencloud-helm
+
 helm install opencloud ./charts/opencloud \
   --namespace opencloud --create-namespace \
   --set config.url=https://cloud.example.com
 ```
 
-Read the [chart documentation](charts/opencloud/README.md) for persistence, IDP, storage,
-Importer/Companion, imagor (HEIC/HEIF/AVIF previews), ingress and upgrade notes.
+The chart does not generate `/etc/opencloud/opencloud.yaml`. Initialize it once with
+`opencloud init --insecure no` in a Pod or Job that mounts the config PVC at `/etc/opencloud`
+before starting the server.
+
+For production, pin the image and keep the config on a backed-up PVC:
+
+```yaml
+image:
+  tag: "9.1.2"
+  digest: sha256:...
+
+persistence:
+  storageClass: your-storage-class
+  size: 50Gi
+
+config:
+  url: https://cloud.example.com
+```
+
+## Optional services
+
+Enable imagor if users need HEIC, HEIF or AVIF previews:
+
+```yaml
+imagor:
+  enabled: true
+```
+
+Enable Companion and Importer if users should import files from external clouds:
+
+```yaml
+companion:
+  enabled: true
+  url: https://cloud.example.com/companion
+  uploadUrlRegex: '^https://cloud\.example\.com/'
+
+webExtensions:
+  items:
+    - name: importer
+      image: opencloudeu/web-extensions:importer-2.0.2
+```
+
+Importer's Google Drive or OneDrive providers also need the corresponding OAuth credentials in
+Companion. Public WebDAV links work without provider credentials.
+
+## Documentation
+
+- Full chart documentation and values: [`charts/opencloud/README.md`](charts/opencloud/README.md)
+- Chart defaults: `helm show values ./charts/opencloud`
+- Upgrade notes: see the chart README's upgrade section
+- Gateway API support: tracked in issue [#1](https://github.com/disbeliefff/opencloud-helm/issues/1)
+
+The chart uses a standard `networking.k8s.io/v1` Ingress today. It can route `/` to OpenCloud and
+an optional `/companion` path to Companion.
+
+## Repository layout
+
+```text
+charts/
+  opencloud/
+    Chart.yaml
+    README.md
+    values.yaml
+    values.schema.json
+    templates/
+    tests/
+```
+
+## Validation
+
+```sh
+helm lint --strict charts/opencloud
+helm unittest charts/opencloud
+helm template opencloud charts/opencloud \
+  -f charts/opencloud/tests/fixtures/valid-importer.yaml \
+  | kubeconform -strict -ignore-missing-schemas
+```
