@@ -146,6 +146,31 @@
             "checkForUpdates": { "type": "boolean" }
           }
         },
+        "idp": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "identityManager": { "type": "string" },
+            "uriBasePath": { "type": "string" },
+            "signInURI": { "type": "string" },
+            "signedOutURI": { "type": "string" },
+            "endpointURI": { "type": "string" },
+            "allowClientGuests": { "type": "boolean" },
+            "allowDynamicClientRegistration": { "type": "boolean" },
+            "encryptionSecretFile": { "type": "string" },
+            "loginBackgroundUrl": { "type": "string" },
+            "defaultSignInPageText": { "type": "string" },
+            "defaultLogoTargetURI": { "type": "string" },
+            "signingKid": { "type": "string" },
+            "signingMethod": { "type": "string" },
+            "signingPrivateKeyFiles": { "type": "array", "items": { "type": "string" } },
+            "validationKeysPath": { "type": "string" },
+            "accessTokenExpiration": { "type": "integer", "minimum": 0 },
+            "idTokenExpiration": { "type": "integer", "minimum": 0 },
+            "refreshTokenExpiration": { "type": "integer", "minimum": 0 },
+            "dynamicClientSecretDuration": { "type": "integer", "minimum": 0 }
+          }
+        },
         "thumbnails": {
           "type": "object",
           "additionalProperties": false,
@@ -174,6 +199,38 @@
     "configFiles": {
       "type": "object",
       "additionalProperties": { "type": "string" }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "driver": { "type": "string", "enum": ["posix", "decomposeds3"] },
+        "s3": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "endpoint": { "type": "string" },
+            "region": { "type": "string" },
+            "bucket": { "type": "string" },
+            "accessKeySecret": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "key": { "type": "string" }
+              }
+            },
+            "secretKeySecret": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "key": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
     },
     "webExtensions": {
       "type": "object",
