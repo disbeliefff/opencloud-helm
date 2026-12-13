@@ -96,19 +96,6 @@ Companion. Public WebDAV links work without provider credentials.
 The chart uses a standard `networking.k8s.io/v1` Ingress today. It can route `/` to OpenCloud and
 an optional `/companion` path to Companion.
 
-## Repository layout
-
-```text
-charts/
-  opencloud/
-    Chart.yaml
-    README.md
-    values.yaml
-    values.schema.json
-    templates/
-    tests/
-```
-
 ## Validation
 
 ```sh
