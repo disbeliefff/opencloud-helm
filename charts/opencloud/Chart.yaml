@@ -1,5 +1,5 @@
 apiVersion: v2
 name: opencloud
 description: Self-hosted OpenCloud single-node deployment
-version: 0.7.0
+version: 0.8.0
 appVersion: "9.1.2"

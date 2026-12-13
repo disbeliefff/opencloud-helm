@@ -282,6 +282,17 @@
         "resources": { "type": "object" }
       }
     },
+    "imagor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "image": { "$ref": "#/definitions/image" },
+        "maxSourceSize": { "type": "integer", "minimum": 1 },
+        "additionalSourceTypes": { "type": "string", "minLength": 1 },
+        "resources": { "type": "object" }
+      }
+    },
     "persistence": {
       "type": "object",
       "properties": {

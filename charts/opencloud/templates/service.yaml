@@ -28,3 +28,22 @@ spec:
     {{- range .Values.service.ports }}
     - {{ toYaml . | nindent 6 | trim }}
     {{- end }}
+{{- if .Values.imagor.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "opencloud.imagor.name" . }}
+  labels:
+    {{- include "opencloud.labels" . | nindent 4 }}
+    app.kubernetes.io/component: imagor
+spec:
+  selector:
+    {{- include "opencloud.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: imagor
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+{{- end }}
