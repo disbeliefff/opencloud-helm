@@ -249,6 +249,15 @@
         }
       }
     },
+    "dashboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "namespace": { "type": "string" },
+        "labels": { "type": "object" }
+      }
+    },
     "webExtensions": {
       "type": "object",
       "additionalProperties": false,
