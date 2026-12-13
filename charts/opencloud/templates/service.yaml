@@ -12,6 +12,7 @@ spec:
   type: {{ .Values.service.type }}
   selector:
     {{- include "opencloud.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: opencloud
   ports:
     - name: http
       port: {{ .Values.service.port }}
