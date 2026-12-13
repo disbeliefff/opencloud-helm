@@ -9,7 +9,7 @@ Single-node [OpenCloud](https://opencloud.eu/) deployment for Kubernetes.
 ## Install
 
 ```sh
-git clone https://github.com/disbeliefff/charts.git
+git clone https://github.com/disbeliefff/opencloud-helm.git
 helm install opencloud ./charts/opencloud \
   --namespace opencloud --create-namespace \
   --set config.url=https://cloud.example.com
