@@ -113,7 +113,7 @@
   value: {{ .Values.config.thumbnails.maxInputWidth | toString | quote }}
 - name: THUMBNAILS_MAX_INPUT_HEIGHT
   value: {{ .Values.config.thumbnails.maxInputHeight | toString | quote }}
-- name: THUMBNAILS_MAX_INPUT_IMAGE_FILE_SIZE
+- name: OC_THUMBNAILS_MAX_INPUT_IMAGE_FILE_SIZE
   value: {{ .Values.config.thumbnails.maxInputImageFileSize | quote }}
 - name: THUMBNAILS_MAX_CONCURRENT_REQUESTS
   value: {{ .Values.config.thumbnails.maxConcurrentRequests | toString | quote }}
