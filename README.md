@@ -1,7 +1,6 @@
 # OpenCloud Helm chart
 
-GitHub mirror of the OpenCloud chart from the homelab charts repository. Only
-`charts/opencloud` is published here.
+Single-node [OpenCloud](https://opencloud.eu/) deployment for Kubernetes.
 
 - Chart documentation: [`charts/opencloud/README.md`](charts/opencloud/README.md)
 - Chart version: `0.8.0`

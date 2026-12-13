@@ -4,13 +4,9 @@ Single-node [OpenCloud](https://opencloud.eu/) deployment for Kubernetes, packag
 The chart runs the OpenCloud full-stack server in one pod, with optional Companion and imagor
 side services and a persistent PVC for configuration, metadata and blobs.
 
-The GitHub mirror of the source repository publishes only this chart, under
-`charts/opencloud`.
-
 - Chart version: `0.8.0`
 - OpenCloud app version: `9.1.2`
-- Kubernetes: `>= 1.29` (native sidecar containers are not required by this chart, but the
-  source repository targets 1.29+)
+- Kubernetes: `>= 1.29`
 
 ## Contents
 
@@ -422,9 +418,11 @@ are passed through for cluster-specific customization.
 OpenCloud 9 introduced guest links, a new thumbnail architecture and renamed several settings.
 Before upgrading a running instance:
 
-1. Suspend the Flux `HelmRelease` and scale OpenCloud to zero.
+1. Stop OpenCloud and disable any controller that would restart it (GitOps reconciliation,
+   `helm upgrade`, or the Deployment's replicas).
 2. Back up the PVC, especially `<pvc>/config/opencloud.yaml`.
-3. Run the new image's config migration against the PVC:
+3. Run the new image's config migration against the PVC, for example in a one-off Pod with the
+   config volume mounted at `/etc/opencloud`:
 
    ```sh
    opencloud init --diff --insecure no
@@ -443,7 +441,7 @@ current `OC_*` names rendered by the chart.
 
 ## Validation
 
-From the source repository:
+Run the chart checks with Helm and kubeconform:
 
 ```sh
 helm lint --strict charts/opencloud
