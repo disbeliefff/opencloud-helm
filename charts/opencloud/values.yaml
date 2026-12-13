@@ -46,6 +46,30 @@ securityContext:
 hostAliases: []
 initContainers: []
 
+# First-class OpenCloud settings; additional raw env vars go in env.
+config:
+  url: ""
+  insecure: false
+  cspConfigFile: ""
+  proxy:
+    httpAddr: 0.0.0.0:9200
+    tls: false
+    trustedProxies: []
+    enableBasicAuth: false
+  idm:
+    createDemoUsers: false
+  logging:
+    level: info
+    color: false
+    pretty: true
+  frontend:
+    checkForUpdates: false
+  thumbnails:
+    maxInputWidth: 16384
+    maxInputHeight: 16384
+    maxInputImageFileSize: 256MiB
+    maxConcurrentRequests: 1
+
 env: {}
 envFrom: []
 

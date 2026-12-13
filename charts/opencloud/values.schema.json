@@ -106,6 +106,58 @@
     "securityContext": { "type": "object" },
     "hostAliases": { "type": "array", "items": { "type": "object" } },
     "initContainers": { "type": "array", "items": { "type": "object" } },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": "string" },
+        "insecure": { "type": "boolean" },
+        "cspConfigFile": { "type": "string" },
+        "proxy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "httpAddr": { "type": "string" },
+            "tls": { "type": "boolean" },
+            "trustedProxies": { "type": "array", "items": { "type": "string" } },
+            "enableBasicAuth": { "type": "boolean" }
+          }
+        },
+        "idm": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "createDemoUsers": { "type": "boolean" }
+          }
+        },
+        "logging": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "level": { "type": "string" },
+            "color": { "type": "boolean" },
+            "pretty": { "type": "boolean" }
+          }
+        },
+        "frontend": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "checkForUpdates": { "type": "boolean" }
+          }
+        },
+        "thumbnails": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maxInputWidth": { "type": "integer", "minimum": 1 },
+            "maxInputHeight": { "type": "integer", "minimum": 1 },
+            "maxInputImageFileSize": { "type": "string" },
+            "maxConcurrentRequests": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
     "env": { "type": "object" },
     "envFrom": { "type": "array", "items": { "type": "object" } },
     "configFiles": {

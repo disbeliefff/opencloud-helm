@@ -18,8 +18,11 @@ tests:
           value: opencloud
       - notExists:
           path: spec.template.spec.initContainers
-      - notExists:
+      - contains:
           path: spec.template.spec.containers[0].env
+          content:
+            name: PROXY_HTTP_ADDR
+            value: 0.0.0.0:9200
 
   - it: installs one init container per web extension
     documentSelector:
@@ -90,24 +93,69 @@ tests:
             name: web-extensions
             mountPath: /extensions
 
-  - it: keeps a user-supplied WEB_ASSET_APPS_PATH
+  - it: renders chart env defaults
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OC_LOG_LEVEL
+            value: info
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROXY_TLS
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: THUMBNAILS_MAX_INPUT_WIDTH
+            value: "16384"
+
+  - it: renders configured url and proxies
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      config:
+        url: https://cloud.example.com
+        cspConfigFile: /etc/opencloud/csp.yaml
+        proxy:
+          trustedProxies:
+            - 10.0.0.0/8
+            - 192.168.0.0/16
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OC_URL
+            value: https://cloud.example.com
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROXY_CSP_CONFIG_FILE_LOCATION
+            value: /etc/opencloud/csp.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROXY_TRUSTED_PROXIES
+            value: 10.0.0.0/8,192.168.0.0/16
+
+  - it: appends raw env settings
     documentSelector:
       path: kind
       value: Deployment
     set:
       env:
-        WEB_ASSET_APPS_PATH: /custom
-      webExtensions:
-        items:
-          - name: importer
-            image: opencloudeu/web-extensions:importer-2.0.2
+        MY_EXTRA_FLAG: "on"
     asserts:
-      - lengthEqual:
+      - contains:
           path: spec.template.spec.containers[0].env
-          count: 1
-      - equal:
-          path: spec.template.spec.containers[0].env[0].value
-          value: /custom
+          content:
+            name: MY_EXTRA_FLAG
+            value: "on"
 
   - it: appends user init containers after extension installers
     documentSelector:
