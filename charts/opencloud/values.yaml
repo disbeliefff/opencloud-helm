@@ -113,6 +113,11 @@ metrics:
     interval: 30s
     labels: {}
 
+dashboard:
+  enabled: false
+  namespace: ""
+  labels: {}
+
 # Any OpenCloud env var can go here; config is the typed convenience layer.
 env: {}
 envFrom: []

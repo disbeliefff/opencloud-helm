@@ -1,0 +1,30 @@
+suite: OpenCloud dashboard
+templates:
+  - dashboard.yaml
+release:
+  name: opencloud
+  namespace: opencloud
+tests:
+  - it: is absent by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders the Grafana dashboard configmap
+    set:
+      dashboard:
+        enabled: true
+        labels:
+          team: platform
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.labels["grafana_dashboard"]
+          value: "1"
+      - equal:
+          path: metadata.labels.team
+          value: platform
+      - matchRegex:
+          path: data["opencloud.json"]
+          pattern: '"uid": "opencloud-overview"'
