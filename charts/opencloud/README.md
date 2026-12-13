@@ -93,9 +93,8 @@ persistence:
   # existingClaim: opencloud-data
 ```
 
-The chart is intentionally single-replica: the PVC uses `ReadWriteOnce`, the Deployment uses
-`Recreate`, and OpenCloud's embedded services share one config directory. Do not increase
-`replicaCount` for this chart without redesigning the storage and session topology.
+The chart deploys one replica. The PVC uses `ReadWriteOnce` and the Deployment uses `Recreate`,
+so `replicaCount` should stay at 1 unless the storage and session topology are redesigned.
 
 The PVC is annotated with `helm.sh/resource-policy: keep`, so `helm uninstall` does not delete data.
 Remove the claim manually after a backup if that is intended.
@@ -453,7 +452,6 @@ helm template opencloud charts/opencloud \
 
 ## Limitations
 
-- One replica only; this is not an HA chart.
 - The chart does not initialize `opencloud.yaml` or create the first admin user.
 - No built-in backup job; back up the PVC and external S3 bucket separately.
 - Companion and imagor are optional internal Services; do not expose imagor directly.

@@ -19,8 +19,7 @@ Helm chart for a single-node [OpenCloud](https://opencloud.eu/) deployment on Ku
 - optional metrics scrape and Grafana dashboard;
 - static web extensions copied into the OpenCloud container.
 
-This is deliberately a single-node chart: one replica, `Recreate` strategy and a
-`ReadWriteOnce` PVC. It is not an HA deployment.
+The chart deploys one replica with a `Recreate` strategy and a `ReadWriteOnce` PVC.
 
 ## Requirements
 
@@ -95,6 +94,11 @@ Companion. Public WebDAV links work without provider credentials.
 
 The chart uses a standard `networking.k8s.io/v1` Ingress today. It can route `/` to OpenCloud and
 an optional `/companion` path to Companion.
+
+## Roadmap
+
+- Gateway API routing: [#1](https://github.com/disbeliefff/opencloud-helm/issues/1)
+- Optional Helm-hook initialization of `opencloud.yaml`: [#2](https://github.com/disbeliefff/opencloud-helm/issues/2)
 
 ## Validation
 
