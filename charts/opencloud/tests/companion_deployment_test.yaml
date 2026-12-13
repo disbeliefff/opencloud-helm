@@ -12,6 +12,10 @@ tests:
 
   - it: configures companion from the public URL
     set:
+      hostAliases:
+        - ip: 192.0.2.10
+          hostnames:
+            - cloud.example.com
       companion:
         enabled: true
         url: https://cloud.example.com/companion
@@ -25,6 +29,12 @@ tests:
       - equal:
           path: spec.template.metadata.labels["app.kubernetes.io/component"]
           value: companion
+      - equal:
+          path: spec.template.spec.hostAliases[0].ip
+          value: 192.0.2.10
+      - equal:
+          path: spec.template.spec.hostAliases[0].hostnames[0]
+          value: cloud.example.com
       - contains:
           path: spec.template.spec.containers[0].env
           content:
