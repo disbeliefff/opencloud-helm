@@ -19,6 +19,10 @@
 {{- end }}
 - name: PROXY_ENABLE_BASIC_AUTH
   value: {{ .Values.config.proxy.enableBasicAuth | toString | quote }}
+{{- if .Values.metrics.enabled }}
+- name: PROXY_DEBUG_ADDR
+  value: {{ printf "0.0.0.0:%v" .Values.metrics.port | quote }}
+{{- end }}
 - name: IDM_CREATE_DEMO_USERS
   value: {{ .Values.config.idm.createDemoUsers | toString | quote }}
 - name: OC_LOG_LEVEL
