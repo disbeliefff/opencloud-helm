@@ -5,7 +5,7 @@ Personal Helm charts for homelab.
 
 | Chart | Version | App Version | Purpose |
 | --- | --- | --- | --- |
-| `charts/opencloud` | `0.1.1` | `7.2.5` | Single-node OpenCloud (`Deployment`, PVC, ConfigMap for `configFiles`, optional `Ingress`) |
+| `charts/opencloud` | `0.2.0` | `7.2.5` | Single-node OpenCloud (`Deployment`, PVC, `configFiles`, web extensions, optional Companion, multi-backend `Ingress`) |
 | `charts/buildkit` | `0.1.0` | `v0.35.1-rootless` | Rootless BuildKit daemon with optional `cert-manager` mTLS certificates and persistent cache |
 | `charts/forgejo-runner` | `0.1.0` | `12.13.3` | Forgejo Actions runner using a native Kubernetes `docker:dind` sidecar and `token_url` secret mounts |
 
@@ -42,8 +42,16 @@ spec:
 
 ## Validation
 
+CI runs strict lint, `helm-unittest`, schema checks and `kubeconform`:
+
 ```sh
-helm lint charts/*
+helm lint --strict charts/*
+helm plugin install https://github.com/helm-unittest/helm-unittest.git --version v1.3.0
+helm unittest charts/opencloud
+
+helm template opencloud charts/opencloud \
+  -f charts/opencloud/tests/fixtures/valid-importer.yaml \
+  | kubeconform -strict -ignore-missing-schemas
 ```
 
 ## Notes

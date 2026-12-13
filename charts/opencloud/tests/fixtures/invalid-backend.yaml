@@ -1,0 +1,9 @@
+ingress:
+  enabled: true
+  hosts:
+    - host: cloud.example.com
+      paths:
+        - path: /companion
+          backend: companion
+companion:
+  enabled: false

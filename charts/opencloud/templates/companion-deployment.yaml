@@ -1,0 +1,85 @@
+{{- if .Values.companion.enabled }}
+{{- $parsed := urlParse .Values.companion.url -}}
+{{- $host := $parsed.host -}}
+{{- $path := trimSuffix "/" $parsed.path -}}
+{{- $origin := printf "%s://%s" $parsed.scheme $host -}}
+{{- $uploadUrls := .Values.companion.uploadUrlRegex -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "opencloud.companion.name" . }}
+  labels:
+    {{- include "opencloud.labels" . | nindent 4 }}
+    app.kubernetes.io/component: companion
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "opencloud.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: companion
+  template:
+    metadata:
+      labels:
+        {{- include "opencloud.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: companion
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: companion
+          image: "{{ .Values.companion.image.repository }}:{{ .Values.companion.image.tag }}"
+          imagePullPolicy: {{ .Values.companion.image.pullPolicy }}
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: COMPANION_DATADIR
+              value: /tmp/companion
+            - name: COMPANION_DOMAIN
+              value: {{ $host | quote }}
+            - name: COMPANION_PROTOCOL
+              value: {{ $parsed.scheme | quote }}
+            {{- if $path }}
+            - name: COMPANION_PATH
+              value: {{ $path | quote }}
+            {{- end }}
+            - name: COMPANION_CLIENT_ORIGINS
+              value: {{ $origin | quote }}
+            - name: COMPANION_UPLOAD_URLS
+              value: {{ $uploadUrls | quote }}
+            {{- with .Values.companion.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 3020
+          readinessProbe:
+            httpGet:
+              path: {{ printf "%s/health" $path | quote }}
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: {{ printf "%s/health" $path | quote }}
+              port: http
+            periodSeconds: 30
+          {{- with .Values.companion.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: companion-data
+              mountPath: /tmp/companion
+      volumes:
+        - name: companion-data
+          emptyDir: {}
+{{- end }}

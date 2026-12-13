@@ -1,0 +1,127 @@
+suite: OpenCloud deployment
+templates:
+  - deployment.yaml
+  - configmap.yaml
+release:
+  name: opencloud
+  namespace: opencloud
+tests:
+  - it: renders one deployment by default
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - hasDocuments:
+          count: 1
+      - notExists:
+          path: spec.template.spec.initContainers
+      - notExists:
+          path: spec.template.spec.containers[0].env
+
+  - it: installs one init container per web extension
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      webExtensions:
+        items:
+          - name: importer
+            image: opencloudeu/web-extensions:importer-2.0.2
+          - name: json-viewer
+            image: opencloudeu/web-extensions:json-viewer-3.0.0
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 2
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: install-importer
+      - equal:
+          path: spec.template.spec.initContainers[0].command
+          value:
+            - /bin/cp
+            - -R
+            - /web/apps/importer
+            - /apps
+      - equal:
+          path: spec.template.spec.initContainers[1].name
+          value: install-json-viewer
+      - equal:
+          path: spec.template.spec.initContainers[1].command
+          value:
+            - /bin/cp
+            - -R
+            - /web/apps/json-viewer
+            - /apps
+
+  - it: honours sourcePath and webExtensions.path
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      webExtensions:
+        path: /extensions
+        items:
+          - name: notes
+            image: opencloudeu/web-extensions:notes-1.0.0
+            sourcePath: /custom/notes
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].command
+          value:
+            - /bin/cp
+            - -R
+            - /custom/notes
+            - /extensions
+      - equal:
+          path: spec.template.spec.initContainers[0].volumeMounts[0].mountPath
+          value: /extensions
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEB_ASSET_APPS_PATH
+            value: /extensions
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: web-extensions
+            mountPath: /extensions
+
+  - it: keeps a user-supplied WEB_ASSET_APPS_PATH
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      env:
+        WEB_ASSET_APPS_PATH: /custom
+      webExtensions:
+        items:
+          - name: importer
+            image: opencloudeu/web-extensions:importer-2.0.2
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers[0].env
+          count: 1
+      - equal:
+          path: spec.template.spec.containers[0].env[0].value
+          value: /custom
+
+  - it: appends user init containers after extension installers
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      initContainers:
+        - name: bootstrap
+          image: busybox:1.37
+      webExtensions:
+        items:
+          - name: importer
+            image: opencloudeu/web-extensions:importer-2.0.2
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 2
+      - equal:
+          path: spec.template.spec.initContainers[1].name
+          value: bootstrap

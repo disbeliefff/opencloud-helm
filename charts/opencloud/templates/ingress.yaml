@@ -28,18 +28,25 @@ spec:
     {{- end }}
   {{- end }}
   rules:
-    {{- range .Values.ingress.hosts }}
-    - host: {{ .host | quote }}
+    {{- range $host := .Values.ingress.hosts }}
+    - host: {{ $host.host | quote }}
       http:
         paths:
-          {{- range .paths }}
-          - path: {{ .path }}
-            pathType: {{ .pathType }}
+          {{- range $path := $host.paths }}
+          {{- $backend := $path.backend | default "opencloud" }}
+          - path: {{ $path.path | quote }}
+            pathType: {{ $path.pathType | default "Prefix" }}
             backend:
               service:
+                {{- if eq $backend "companion" }}
+                name: {{ include "opencloud.companion.name" $ }}
+                port:
+                  name: http
+                {{- else }}
                 name: {{ $fullName }}
                 port:
                   number: {{ $svcPort }}
+                {{- end }}
           {{- end }}
     {{- end }}
 {{- end }}

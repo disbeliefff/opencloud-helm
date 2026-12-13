@@ -1,0 +1,74 @@
+suite: OpenCloud ingress
+templates:
+  - ingress.yaml
+release:
+  name: opencloud
+  namespace: opencloud
+tests:
+  - it: is disabled by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: routes paths to OpenCloud by default
+    set:
+      ingress:
+        enabled: true
+        hosts:
+          - host: cloud.example.com
+            paths:
+              - path: /
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.name
+          value: opencloud
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.port.number
+          value: 9200
+
+  - it: routes the companion backend to the companion service
+    set:
+      companion:
+        enabled: true
+        url: https://cloud.example.com/companion
+        uploadUrlRegex: '^https://cloud\.example\.com/'
+      ingress:
+        enabled: true
+        hosts:
+          - host: cloud.example.com
+            paths:
+              - path: /
+              - path: /companion
+                backend: companion
+    asserts:
+      - equal:
+          path: spec.rules[0].http.paths[1].backend.service.name
+          value: opencloud-companion
+      - equal:
+          path: spec.rules[0].http.paths[1].backend.service.port.name
+          value: http
+
+  - it: supports multiple hosts and paths
+    set:
+      ingress:
+        enabled: true
+        hosts:
+          - host: a.example.com
+            paths:
+              - path: /
+          - host: b.example.com
+            paths:
+              - path: /files
+              - path: /api
+    asserts:
+      - lengthEqual:
+          path: spec.rules
+          count: 2
+      - lengthEqual:
+          path: spec.rules[1].http.paths
+          count: 2
+      - equal:
+          path: spec.rules[1].host
+          value: b.example.com

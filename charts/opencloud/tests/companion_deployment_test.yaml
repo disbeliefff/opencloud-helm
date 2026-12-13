@@ -1,0 +1,42 @@
+suite: OpenCloud companion deployment
+templates:
+  - companion-deployment.yaml
+release:
+  name: opencloud
+  namespace: opencloud
+tests:
+  - it: is absent while disabled
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: configures companion from the public URL
+    set:
+      companion:
+        enabled: true
+        url: https://cloud.example.com/companion
+        uploadUrlRegex: '^https://cloud\.example\.com/'
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: opencloud-companion
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: COMPANION_DOMAIN
+            value: cloud.example.com
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: COMPANION_PATH
+            value: /companion
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: COMPANION_CLIENT_ORIGINS
+            value: https://cloud.example.com
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /companion/health

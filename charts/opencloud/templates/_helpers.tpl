@@ -58,6 +58,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- end -}}
 
+{{- define "opencloud.companion.name" -}}
+{{- printf "%s-companion" (include "opencloud.fullname" .) -}}
+{{- end -}}
+
 {{- define "opencloud.probe" -}}
 {{- $p := deepCopy . -}}
 {{- if or (hasKey $p "httpGet") (hasKey $p "exec") (hasKey $p "grpc") -}}

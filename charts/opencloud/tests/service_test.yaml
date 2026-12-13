@@ -1,0 +1,40 @@
+suite: OpenCloud service
+templates:
+  - service.yaml
+release:
+  name: opencloud
+  namespace: opencloud
+tests:
+  - it: exposes the main http port
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec.ports[0].name
+          value: http
+      - equal:
+          path: spec.ports[0].port
+          value: 9200
+      - equal:
+          path: spec.ports[0].targetPort
+          value: http
+
+  - it: appends additional service ports
+    set:
+      service:
+        ports:
+          - name: metrics
+            port: 9100
+            targetPort: 9100
+            protocol: TCP
+    asserts:
+      - lengthEqual:
+          path: spec.ports
+          count: 2
+      - contains:
+          path: spec.ports
+          content:
+            name: metrics
+            port: 9100
+            targetPort: 9100
+            protocol: TCP
